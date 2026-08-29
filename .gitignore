@@ -1,0 +1,4 @@
+Configuration/database.json
+__pycache__/
+*.pyc
+.venv/
