@@ -57,7 +57,7 @@ async def embed(
 
 
 @app.post("/internal/ask", response_model=AskResponse)
-async def ask(
+def ask(
     request: AskRequest,
     x_internal_key: str | None = Header(default=None),
 ) -> AskResponse:
