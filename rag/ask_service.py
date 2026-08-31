@@ -10,6 +10,11 @@ from rag.search import RetrievedChunk, search_similar
 
 logger = logging.getLogger(__name__)
 
+RAG_SERVICE_UNAVAILABLE_CODE = "rag-service-unavailable"
+ASSISTANT_UNAVAILABLE_MESSAGE = (
+    "I couldn't reach the assistant right now. Please try again in a moment."
+)
+
 _MAX_DISTANCE = float(os.getenv("RAG_MAX_DISTANCE", "0.42"))
 
 _NO_CONTEXT_PATTERN = re.compile(
@@ -23,6 +28,10 @@ _NO_CONTEXT_PATTERN = re.compile(
     r")\b",
     re.IGNORECASE,
 )
+
+class AskServiceUnavailableError(Exception):
+    """LLM or assistant configuration failed; mapped to HTTP 503 at the API edge."""
+
 
 class AskSource:
     __slots__ = ("topic_id", "name")
@@ -79,7 +88,10 @@ def prepare_ask(user_id: int, question: str) -> PreparedAsk:
 
     if not chunks:
         return PreparedAsk(
-            answer="No embedded tasks found for this user yet. Create or update tasks first.",
+            answer=(
+                "I don't have any of your tasks to work with yet. "
+                "Add a few tasks and ask me again — I'm happy to help once you're set up."
+            ),
             sources=[],
             context="",
             chunks=[],
@@ -95,10 +107,10 @@ def prepare_ask(user_id: int, question: str) -> PreparedAsk:
         answer = generate_answer(question, context)
     except LlmNotConfiguredError as exc:
         logger.warning("LLM not configured: %s", exc)
-        answer = str(exc)
+        raise AskServiceUnavailableError from exc
     except LlmError as exc:
         logger.warning("LLM error: %s", exc)
-        answer = str(exc)
+        raise AskServiceUnavailableError from exc
 
     sources = _filter_sources(chunks, sources, answer)
 

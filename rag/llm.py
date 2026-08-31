@@ -128,7 +128,6 @@ def _generate_gemini(question: str, context: str) -> str:
         if "404" in detail or "not available" in detail.lower():
             raise LlmError(
                 f"Gemini model '{model_name}' is unavailable. "
-                "Set GEMINI_MODEL to gemini-2.5-flash or gemini-3.6-flash in deploy/.env."
             ) from exc
         raise LlmError("Gemini request failed. Try again later.") from exc
 

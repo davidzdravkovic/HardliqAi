@@ -75,14 +75,14 @@ def fetch_task_for_embed(conn: psycopg.Connection, topic_id: int) -> TaskForEmbe
     if topic_type != "task":
         return None
 
-    folder_path = _folder_path(conn, user_id, parent_id)
+    parent_names = _folder_path(conn, user_id, parent_id)
     status_name = STATUS_NAMES.get(status, str(status))
 
     return TaskForEmbed(
         topic_id=topic_id_value,
         user_id=user_id,
         name=name,
-        folder_path=folder_path,
+        folder_path=parent_names,
         description=description,
         status=status_name,
         created_at=created_at,

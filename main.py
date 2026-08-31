@@ -6,7 +6,12 @@ from fastapi import BackgroundTasks, FastAPI, Header, HTTPException
 
 from config import settings
 from embedding.service import run_embed
-from rag.ask_service import prepare_ask
+from rag.ask_service import (
+    ASSISTANT_UNAVAILABLE_MESSAGE,
+    AskServiceUnavailableError,
+    RAG_SERVICE_UNAVAILABLE_CODE,
+    prepare_ask,
+)
 from dto.ask import AskRequest, AskResponse, AskSource
 from dto.embed import EmbedAcceptedResponse, EmbedRequest
 
@@ -62,7 +67,16 @@ def ask(
     x_internal_key: str | None = Header(default=None),
 ) -> AskResponse:
     _require_internal_key(x_internal_key)
-    prepared = prepare_ask(request.userId, request.question)
+    try:
+        prepared = prepare_ask(request.userId, request.question)
+    except AskServiceUnavailableError:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "errorCode": RAG_SERVICE_UNAVAILABLE_CODE,
+                "message": ASSISTANT_UNAVAILABLE_MESSAGE,
+            },
+        ) from None
     logger.info(
         "Ask retrieval userId=%s chunks=%s contextChars=%s",
         request.userId,
